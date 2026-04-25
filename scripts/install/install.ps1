@@ -581,7 +581,12 @@ if (-not [Environment]::Is64BitOperatingSystem) {
     exit 1
 }
 
-$architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
+try{
+	$architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
+}
+catch [System.Management.Automation.PropertyNotFoundException] {
+	$architecture = (Get-CimInstance -ClassName Win32_OperatingSystem | Select-Object -ExpandProperty OSArchitecture)
+}
 $target = $null
 $platformLabel = $null
 $npmTag = $null
@@ -591,7 +596,7 @@ switch ($architecture) {
         $platformLabel = "Windows (ARM64)"
         $npmTag = "win32-arm64"
     }
-    "X64" {
+    { $_ -in "X64", "64-bit"} { {
         $target = "x86_64-pc-windows-msvc"
         $platformLabel = "Windows (x64)"
         $npmTag = "win32-x64"
